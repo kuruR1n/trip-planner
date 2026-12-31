@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>旅遊排程器</title>
-  <meta name="description" content="一個旅遊規劃的小工具" />
+  <meta name="description" content="旅遊規劃小工具" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="旅遊排程器" />
-  <meta property="og:description" content="一個旅遊規劃的小工具" />
+  <meta property="og:description" content="旅遊規劃小工具" />
   <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
   <style>
     :root {
@@ -360,7 +360,30 @@
       display: flex;
       gap: 16px;
       align-items: flex-start;
-      transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+    .item-card.is-now {
+      --now-color: #a78bfa;
+      background: color-mix(in srgb, var(--now-color) 13%, #ffffff);
+      border-color: color-mix(in srgb, var(--now-color) 48%, transparent);
+      box-shadow:
+        0 10px 24px color-mix(in srgb, var(--now-color) 22%, transparent),
+        inset 4px 0 0 var(--now-color);
+      transform: translateY(-2px);
+      position: relative;
+    }
+    .now-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--now-color, #6d28d9);
+      background: color-mix(in srgb, var(--now-color, #a78bfa) 18%, #ffffff);
+      border: 1px solid color-mix(in srgb, var(--now-color, #a78bfa) 38%, transparent);
     }
     .item-card.dragging {
       opacity: 0.55;
@@ -444,6 +467,12 @@
       justify-content: space-between;
       gap: 8px;
       margin-bottom: 6px;
+    }
+    .badge-group {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
     }
     .cat-badge {
       display: inline-flex;
@@ -660,7 +689,7 @@
     @media print {
       body { background: #fff; }
       .topbar { position: static; border-bottom: 2px solid #111827; }
-      .toolbar, .tabs-section, .day-panel, .modal-backdrop, .toast, .edit-controls, .drag-handle { display: none !important; }
+      .toolbar, .tabs-section, .day-panel, .modal-backdrop, .toast, .edit-controls, .drag-handle, .now-pill, .color-field { display: none !important; }
       .container { max-width: 100%; padding: 12px 0; }
       .meta-card { box-shadow: none; border: none; padding: 0 0 10px; }
       .trip-title-input { border-bottom: none; padding: 0; }
@@ -674,7 +703,15 @@
         border-left: 4px solid var(--primary);
         font-size: 1.02rem;
       }
-      .item-card { box-shadow: none; border: 1px solid #d1d5db; padding: 10px 12px; margin-bottom: 8px; }
+      .item-card,
+      .item-card.is-now {
+        background: #fff !important;
+        box-shadow: none !important;
+        border: 1px solid #d1d5db !important;
+        transform: none !important;
+        padding: 10px 12px;
+        margin-bottom: 8px;
+      }
       .map-link { background: none; border: none; padding: 0; color: var(--teal); }
     }
   </style>
@@ -743,6 +780,13 @@
         <div class="date-field">
           <label class="mini-label" for="endDate">結束日期</label>
           <input id="endDate" type="date" />
+        </div>
+        <div class="date-field color-field" style="flex: 0 0 auto; min-width: 140px;">
+          <label class="mini-label" for="nowHighlightColor">進行中顏色</label>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <input id="nowHighlightColor" type="color" value="#a78bfa" style="width:44px; height:38px; padding:2px; border:1px solid var(--line); border-radius:10px; background:#fff; cursor:pointer;" />
+            <button type="button" id="resetNowColorBtn" class="small">預設淡紫</button>
+          </div>
         </div>
       </div>
     </section>
@@ -946,6 +990,7 @@
     const STORAGE_KEY = 'trip_planner_v1';
     const SHORT_BASE_URL = 'https://trip-shortener.kuuururin.workers.dev';
     const SHORTENER_API = `${SHORT_BASE_URL}/api/create`;
+    const DEFAULT_NOW_COLOR = '#a78bfa';
 
     const CATEGORIES = {
       spot: { label: '景點', icon: '📍', cls: 'cat-spot' },
@@ -958,7 +1003,7 @@
 
     const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
 
-    let state = { title: '', startDate: '', endDate: '', days: [] };
+    let state = { title: '', startDate: '', endDate: '', nowColor: DEFAULT_NOW_COLOR, days: [] };
     let activeDayIndex = 0;
     let isEditMode = false;
     let editingItemId = null;
@@ -969,6 +1014,7 @@
     const elTitle = document.getElementById('tripTitle');
     const elStart = document.getElementById('startDate');
     const elEnd = document.getElementById('endDate');
+    const elNowColor = document.getElementById('nowHighlightColor');
     const elDayCount = document.getElementById('dayCountBadge');
     const elEditToggle = document.getElementById('editToggleBtn');
     const elEditToggleText = document.getElementById('editToggleText');
@@ -1026,6 +1072,58 @@
       return obj && typeof obj === 'object' && Array.isArray(obj.days);
     }
 
+    function getLocalDateIso(now = new Date()) {
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    function timeToMinutes(hhmm) {
+      if (!hhmm || !/^\d{2}:\d{2}$/.test(hhmm)) return null;
+      const [h, m] = hhmm.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function isItemHappeningNow(dayDate, item, now = new Date()) {
+      if (!dayDate || !item) return false;
+      const todayIso = getLocalDateIso(now);
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+
+      if (item.timeMode === 'period') {
+        if (dayDate !== todayIso) return false;
+        const label = (item.periodLabel || '').trim();
+        if (label.includes('早')) return nowMin >= 300 && nowMin < 720;
+        if (label.includes('午') || label.includes('中')) return nowMin >= 720 && nowMin < 840;
+        if (label.includes('下')) return nowMin >= 840 && nowMin < 1050;
+        if (label.includes('傍')) return nowMin >= 1020 && nowMin < 1170;
+        if (label.includes('晚')) return nowMin >= 1110 || nowMin < 240;
+        return false;
+      }
+
+      const startMin = timeToMinutes(item.startTime);
+      const endMin = timeToMinutes(item.endTime);
+      if (startMin === null) return false;
+
+      if (dayDate === todayIso) {
+        if (endMin === null) return nowMin >= startMin && nowMin < startMin + 60;
+        const effectiveEnd = item.overnight ? endMin + 1440 : endMin;
+        return nowMin >= startMin && nowMin <= effectiveEnd;
+      }
+
+      if (item.overnight && endMin !== null) {
+        const prevDate = new Date(now);
+        prevDate.setDate(prevDate.getDate() - 1);
+        if (dayDate === getLocalDateIso(prevDate)) {
+          return nowMin <= endMin;
+        }
+      }
+      return false;
+    }
+
+    function focusTodayTabIfExists() {
+      const todayIso = getLocalDateIso();
+      const idx = state.days.findIndex(d => d.date === todayIso);
+      if (idx !== -1) activeDayIndex = idx;
+    }
+
     function loadInitialState() {
       const hash = window.location.hash;
       if (hash && hash.startsWith('#data=')) {
@@ -1034,8 +1132,9 @@
           if (jsonStr) {
             const parsed = JSON.parse(jsonStr);
             if (isValidState(parsed)) {
-              state = parsed;
+              state = { nowColor: DEFAULT_NOW_COLOR, ...parsed };
               saveState();
+              focusTodayTabIfExists();
               history.replaceState(null, '', window.location.pathname + window.location.search);
               showToast('已載入分享行程');
               return;
@@ -1049,7 +1148,10 @@
       if (raw) {
         try {
           const parsed = JSON.parse(raw);
-          if (isValidState(parsed)) state = parsed;
+          if (isValidState(parsed)) {
+            state = { nowColor: DEFAULT_NOW_COLOR, ...parsed };
+            focusTodayTabIfExists();
+          }
         } catch (e) {
           console.warn('LocalStorage parse failed', e);
         }
@@ -1174,20 +1276,25 @@
       return `<div class="time-col"><div class="time-main-single">${single}</div></div>`;
     }
 
-    function renderCardHtml(item, idx, showEditControls) {
+    function renderCardHtml(item, idx, showEditControls, dayDate, isPrint = false) {
       const cat = CATEGORIES[item.category] || CATEGORIES.other;
       const catLabel = (item.category === 'other' && item.customCategory)
         ? item.customCategory
         : cat.label;
       const showMap = item.category !== 'transport' && item.mapUrl;
+      const isNow = !isPrint && isItemHappeningNow(dayDate, item);
+      const nowColor = escapeHtml(state.nowColor || DEFAULT_NOW_COLOR);
 
       return `
-        <article class="item-card" data-index="${idx}">
+        <article class="item-card${isNow ? ' is-now' : ''}" style="${isNow ? `--now-color:${nowColor};` : ''}" data-index="${idx}">
           ${showEditControls ? `<div class="drag-handle" title="拖曳排序">⋮⋮</div>` : ''}
           ${renderTimeColHtml(item)}
           <div class="content-col">
             <div class="card-top-row">
-              <span class="cat-badge ${cat.cls}">${cat.icon} ${escapeHtml(catLabel)}</span>
+              <div class="badge-group">
+                <span class="cat-badge ${cat.cls}">${cat.icon} ${escapeHtml(catLabel)}</span>
+                ${isNow ? `<span class="now-pill">進行中</span>` : ''}
+              </div>
               ${showEditControls ? `
                 <div class="edit-controls">
                   <button type="button" class="icon-action" data-edit="${item.id}" title="編輯">
@@ -1276,7 +1383,7 @@
           <h3>Day ${i + 1} • ${formatFullDate(d.date)}</h3>
           ${(!d.items || d.items.length === 0)
             ? `<div style="color:#6b7280; font-size:0.9rem; padding:4px 2px;">（無行程）</div>`
-            : d.items.map((item, idx) => renderCardHtml(item, idx, false)).join('')}
+            : d.items.map((item, idx) => renderCardHtml(item, idx, false, d.date, true)).join('')}
         </div>
       `).join('');
     }
@@ -1285,6 +1392,7 @@
       elTitle.value = state.title || '';
       elStart.value = state.startDate || '';
       elEnd.value = state.endDate || '';
+      elNowColor.value = state.nowColor || DEFAULT_NOW_COLOR;
 
       if (state.days.length > 0) {
         elDayCount.textContent = `共 ${state.days.length} 天`;
@@ -1332,7 +1440,7 @@
       `;
       const listHtml = count === 0
         ? `<div class="empty-state">${isEditMode ? '點擊右側「+ 新增行程」開始排這一天。' : '這一天還沒有安排行程。'}</div>`
-        : `<div class="items-list" id="itemsList">` + day.items.map((item, idx) => renderCardHtml(item, idx, isEditMode)).join('') + `</div>`;
+        : `<div class="items-list" id="itemsList">` + day.items.map((item, idx) => renderCardHtml(item, idx, isEditMode, day.date, false)).join('') + `</div>`;
 
       elPanel.innerHTML = headerHtml + listHtml;
 
@@ -1435,6 +1543,18 @@
       state.endDate = elEnd.value;
       rebuildDays(prevStart, prevEnd);
     });
+    elNowColor.addEventListener('input', () => {
+      state.nowColor = elNowColor.value;
+      saveState();
+      render();
+    });
+    document.getElementById('resetNowColorBtn').addEventListener('click', () => {
+      state.nowColor = DEFAULT_NOW_COLOR;
+      elNowColor.value = DEFAULT_NOW_COLOR;
+      saveState();
+      render();
+    });
+
     elEditToggle.addEventListener('click', () => { isEditMode = !isEditMode; render(); });
     document.getElementById('printBtn').addEventListener('click', () => { renderPrintView(); window.print(); });
 
@@ -1566,7 +1686,7 @@
 
     document.getElementById('resetAllBtn').addEventListener('click', () => {
       if (!confirm('確定要清空所有行程嗎？')) return;
-      state = { title: '', startDate: '', endDate: '', days: [] };
+      state = { title: '', startDate: '', endDate: '', nowColor: DEFAULT_NOW_COLOR, days: [] };
       activeDayIndex = 0; saveState(); render();
       syncModal.classList.remove('open'); showToast('已清空');
     });
@@ -1578,7 +1698,8 @@
         title: parsed.title || '',
         startDate: parsed.startDate || '',
         endDate: parsed.endDate || '',
-        days: parsed.days.map((d, i) => ({
+        nowColor: parsed.nowColor || DEFAULT_NOW_COLOR,
+        days: parsed.days.map((d) => ({
           date: d.date || '',
           items: Array.isArray(d.items) ? d.items : []
         }))
@@ -1587,6 +1708,7 @@
         rebuildDays();
       } else {
         activeDayIndex = 0;
+        focusTodayTabIfExists();
         saveState();
         render();
       }
@@ -1645,6 +1767,11 @@
         showToast('複製失敗，請手動複製');
       }
     });
+
+    setInterval(() => {
+      if (dragSrcIndex !== null) return;
+      if (state.days.length > 0) render();
+    }, 60000);
 
     loadInitialState();
     render();
