@@ -152,6 +152,22 @@
       border-radius: 10px;
     }
 
+    .link-btn {
+      background: transparent;
+      border: none;
+      padding: 4px 6px;
+      color: var(--primary);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .link-btn:hover {
+      background: transparent;
+      color: var(--primary-hover);
+    }
+
     /* Main Container */
     .container {
       max-width: 920px;
@@ -853,6 +869,26 @@
       </div>
 
       <div class="sync-section">
+        <div class="form-group">
+          <label>JSON 匯入 / 匯出</label>
+          <div class="sync-btns">
+            <button type="button" id="exportJsonBtn" class="small">下載 JSON</button>
+            <button type="button" id="importFileTriggerBtn" class="small">選擇 JSON 檔</button>
+            <input id="importFileInput" type="file" accept=".json,application/json" style="display:none;" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="jsonTextarea">JSON 文字</label>
+          <textarea id="jsonTextarea" style="min-height: 110px; font-family: monospace; font-size: 0.82rem;" placeholder="貼上 JSON 或點下方匯入..."></textarea>
+        </div>
+        <div class="sync-btns" style="align-items: center;">
+          <button type="button" id="copyJsonTextBtn" class="small">複製 JSON</button>
+          <button type="button" id="applyJsonTextBtn" class="primary small">匯入文字</button>
+          <button type="button" id="openPromptHelpBtn" class="link-btn">使用說明：將你原有的行程生成 JSON 檔案</button>
+        </div>
+      </div>
+
+      <div class="sync-section">
         <div class="sync-btns">
           <button type="button" id="resetAllBtn" class="danger small">清空行程</button>
         </div>
@@ -860,6 +896,42 @@
 
       <div class="modal-footer">
         <button type="button" id="closeSyncModalBtn">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI 提示詞使用說明彈窗 -->
+  <div id="promptHelpModal" class="modal-backdrop" style="z-index: 60;">
+    <div class="modal">
+      <h3>將原有行程轉成 JSON</h3>
+      <div class="form-group">
+        <p style="margin: 0 0 10px; font-size: 0.9rem; color: #374151; line-height: 1.6;">
+          你有一個已經打好的 Word、PDF 或 Excel 行程表嗎？直接把內容丟給 AI，請它照著規格生成我們所需的 JSON 檔案，再貼回來匯入就好！
+        </p>
+        <label for="aiPromptTextarea">請複製以下提示詞（記得在最後補上你的行程內容）：</label>
+        <textarea id="aiPromptTextarea" readonly style="min-height: 220px; font-family: monospace; font-size: 0.82rem; background: #f9fafb;">請把下面的旅遊行程文字整理成 JSON 格式，輸出純 JSON 即可，欄位規格如下：
+- title: 旅遊名稱（字串）
+- startDate / endDate: "YYYY-MM-DD"
+- days: 陣列，每天包含 date ("YYYY-MM-DD") 與 items 陣列
+- 每個 item 包含：
+  - id: 唯一字串（例如 "item-1"）
+  - category: 只能填 "spot" | "food" | "transport" | "stay" | "shop" | "other"
+  - customCategory: category 為 "other" 時可填自訂名稱，其餘填 ""
+  - timeMode: 有明確時間點填 "range"，只有「早上/下午」等描述填 "period"
+  - startTime / endTime: "HH:MM"（沒有就填 ""）
+  - overnight: true / false（跨夜活動才填 true）
+  - periodLabel: 時段文字（timeMode 為 "period" 時使用，其餘填 ""）
+  - title: 行程標題
+  - placeName: 地點名稱（交通類或沒有就填 ""）
+  - mapUrl: 網址（沒有就填 ""）
+  - note: 備註、車次或提醒事項（沒有就填 ""）
+
+以下是行程內容：
+（在這裡貼上你的行程內容）</textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="copyAiPromptBtn" class="primary">複製提示詞</button>
+        <button type="button" id="closePromptHelpBtn">關閉</button>
       </div>
     </div>
   </div>
@@ -929,6 +1001,10 @@
     const codeDisplayText = document.getElementById('codeDisplayText');
     const codeJumpInput = document.getElementById('codeJumpInput');
     const codeJumpBtn = document.getElementById('codeJumpBtn');
+    const jsonTextarea = document.getElementById('jsonTextarea');
+    const importFileInput = document.getElementById('importFileInput');
+    const promptHelpModal = document.getElementById('promptHelpModal');
+    const aiPromptTextarea = document.getElementById('aiPromptTextarea');
     const toastEl = document.getElementById('toast');
 
     function showToast(msg) {
@@ -1405,6 +1481,7 @@
       codeDisplayRow.style.display = 'none';
       codeDisplayText.textContent = '';
       codeJumpInput.value = '';
+      jsonTextarea.value = JSON.stringify(state, null, 2);
       syncModal.classList.add('open');
     });
     document.getElementById('closeSyncModalBtn').addEventListener('click', () => syncModal.classList.remove('open'));
@@ -1413,7 +1490,7 @@
     function hasAnyTripContent() {
       return Array.isArray(state.days) && state.days.some(d => Array.isArray(d.items) && d.items.length > 0);
     }
-    
+
     shortenLinkBtn.addEventListener('click', async () => {
       if (!hasAnyTripContent()) {
         shareOutputInput.value = '';
@@ -1488,6 +1565,81 @@
       state = { title: '', startDate: '', endDate: '', days: [] };
       activeDayIndex = 0; saveState(); render();
       syncModal.classList.remove('open'); showToast('已清空');
+    });
+
+    function applyImportedState(rawText) {
+      const parsed = JSON.parse(rawText);
+      if (!isValidState(parsed)) throw new Error('Invalid format');
+      state = {
+        title: parsed.title || '',
+        startDate: parsed.startDate || '',
+        endDate: parsed.endDate || '',
+        days: parsed.days.map((d, i) => ({
+          date: d.date || '',
+          items: Array.isArray(d.items) ? d.items : []
+        }))
+      };
+      if (state.startDate && state.endDate && state.days.length === 0) {
+        rebuildDays();
+      } else {
+        activeDayIndex = 0;
+        saveState();
+        render();
+      }
+      syncModal.classList.remove('open');
+      showToast('已匯入行程');
+    }
+
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      const name = (state.title || 'trip').replace(/[\\/:*?"<>|]/g, '_');
+      a.download = `${name}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    document.getElementById('importFileTriggerBtn').addEventListener('click', () => importFileInput.click());
+    importFileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try { applyImportedState(reader.result); }
+        catch { showToast('JSON 格式不正確'); }
+        importFileInput.value = '';
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('copyJsonTextBtn').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(jsonTextarea.value); showToast('已複製 JSON'); }
+      catch { showToast('複製失敗'); }
+    });
+
+    document.getElementById('applyJsonTextBtn').addEventListener('click', () => {
+      try { applyImportedState(jsonTextarea.value); }
+      catch { showToast('JSON 格式不正確'); }
+    });
+
+    document.getElementById('openPromptHelpBtn').addEventListener('click', () => {
+      promptHelpModal.classList.add('open');
+    });
+    document.getElementById('closePromptHelpBtn').addEventListener('click', () => {
+      promptHelpModal.classList.remove('open');
+    });
+    promptHelpModal.addEventListener('click', (e) => {
+      if (e.target === promptHelpModal) promptHelpModal.classList.remove('open');
+    });
+
+    document.getElementById('copyAiPromptBtn').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(aiPromptTextarea.value);
+        showToast('已複製提示詞');
+      } catch {
+        showToast('複製失敗，請手動複製');
+      }
     });
 
     loadInitialState();
