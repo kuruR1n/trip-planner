@@ -1410,7 +1410,19 @@
     document.getElementById('closeSyncModalBtn').addEventListener('click', () => syncModal.classList.remove('open'));
     syncModal.addEventListener('click', (e) => { if (e.target === syncModal) syncModal.classList.remove('open'); });
 
+    function hasAnyTripContent() {
+      return Array.isArray(state.days) && state.days.some(d => Array.isArray(d.items) && d.items.length > 0);
+    }
+    
     shortenLinkBtn.addEventListener('click', async () => {
+      if (!hasAnyTripContent()) {
+        shareOutputInput.value = '';
+        codeDisplayRow.style.display = 'none';
+        codeDisplayText.textContent = '';
+        showToast('空白行程無法生成代碼');
+        return;
+      }
+
       const longUrl = buildShareUrl();
       shortenLinkBtn.disabled = true;
       showToast('正在生成行程代碼...');
@@ -1424,7 +1436,7 @@
         const data = await res.json();
         shareOutputInput.value = data.shortUrl;
         codeDisplayText.textContent = data.code;
-        codeDisplayRow.style.display = 'block';
+        codeDisplayRow.style.display = 'flex';
         await navigator.clipboard.writeText(data.shortUrl).catch(() => {});
         showToast(`已生成代碼 ${data.code}`);
       } catch (err) {
@@ -1447,7 +1459,7 @@
         showToast('複製失敗');
       }
     });
-    
+
     document.getElementById('copyOutputBtn').addEventListener('click', async () => {
       if (!shareOutputInput.value) return;
       try { await navigator.clipboard.writeText(shareOutputInput.value); showToast('已複製短網址'); }
