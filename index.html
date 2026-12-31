@@ -829,8 +829,9 @@
             <input id="shareOutputInput" type="text" readonly placeholder="短網址會顯示在這裡" />
             <button type="button" id="copyOutputBtn" class="small">複製</button>
           </div>
-          <div id="codeDisplayRow" style="display:none; margin-top:8px; font-size:0.86rem; color:var(--muted);">
-            行程代碼：<strong id="codeDisplayText" style="color:var(--text); letter-spacing:0.08em;"></strong>
+          <div id="codeDisplayRow" style="display:none; margin-top:8px; align-items:center; justify-content:space-between; gap:8px; font-size:0.86rem; color:var(--muted);">
+            <div>行程代碼：<strong id="codeDisplayText" style="color:var(--text); letter-spacing:0.08em;"></strong></div>
+            <button type="button" id="copyCodeBtn" class="small">複製代碼</button>
           </div>
         </div>
       </div>
@@ -922,6 +923,7 @@
 
     const syncModal = document.getElementById('syncModal');
     const shortenLinkBtn = document.getElementById('shortenLinkBtn');
+    const copyCodeBtn = document.getElementById('copyCodeBtn');
     const shareOutputInput = document.getElementById('shareOutputInput');
     const codeDisplayRow = document.getElementById('codeDisplayRow');
     const codeDisplayText = document.getElementById('codeDisplayText');
@@ -1435,6 +1437,17 @@
       }
     });
 
+    copyCodeBtn.addEventListener('click', async () => {
+      const code = codeDisplayText.textContent.trim();
+      if (!code) return;
+      try {
+        await navigator.clipboard.writeText(code);
+        showToast('已複製代碼');
+      } catch {
+        showToast('複製失敗');
+      }
+    });
+    
     document.getElementById('copyOutputBtn').addEventListener('click', async () => {
       if (!shareOutputInput.value) return;
       try { await navigator.clipboard.writeText(shareOutputInput.value); showToast('已複製短網址'); }
