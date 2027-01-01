@@ -806,7 +806,33 @@
     }
 
     @media print {
-      /* 預設（一般列印）：全部走乾淨版，隱藏狀態標記與改去備註 */
+      body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .topbar { position: static; border-bottom: 2px solid #111827; }
+      .toolbar, .tabs-section, .day-panel, .modal-backdrop, .toast, .edit-controls, .drag-handle, .now-pill, .color-field, .status-actions { display: none !important; }
+      .container { max-width: 100%; padding: 12px 0; }
+      .meta-card { box-shadow: none; border: none; padding: 0 0 10px; }
+      .trip-title-input { border-bottom: none; padding: 0; }
+      .date-field input[type="date"] { border: none; padding: 0; }
+      .print-only { display: block; }
+      .print-day { margin-top: 18px; page-break-inside: avoid; }
+      .print-day h3 {
+        margin: 0 0 8px;
+        padding: 5px 12px;
+        background: #f3f4f6;
+        border-left: 4px solid var(--primary);
+        font-size: 1.02rem;
+      }
+      .item-card,
+      .item-card.is-now {
+        background: #fff !important;
+        box-shadow: none !important;
+        border: 1px solid #d1d5db !important;
+        transform: none !important;
+        padding: 10px 12px;
+        margin-bottom: 8px;
+      }
+
+      /* 預設（一般列印）：隱藏狀態標記、改去備註與刪除線 */
       .status-pill,
       .item-changed-note {
         display: none !important;
@@ -816,16 +842,10 @@
         text-decoration: none !important;
       }
 
-      /* 只有點「列印旅程回顧」時才顯示回顧統計與標記細節 */
-      body.print-summary .print-summary-bar {
-        display: block;
-      }
-      body.print-summary .status-pill {
-        display: inline-flex !important;
-      }
-      body.print-summary .item-changed-note {
-        display: inline-block !important;
-      }
+      /* 只有點「列印旅程回顧」時才顯示統計條、底色、標記與刪除線 */
+      body.print-summary .print-summary-bar { display: block; }
+      body.print-summary .status-pill { display: inline-flex !important; }
+      body.print-summary .item-changed-note { display: inline-block !important; }
       body.print-summary .item-card.status-missed .item-title {
         color: #7f1d1d !important;
         text-decoration: line-through !important;
@@ -843,6 +863,7 @@
         background: #fff5f5 !important;
         border-color: #fca5a5 !important;
       }
+      .map-link { background: none; border: none; padding: 0; color: var(--teal); }
     }
   </style>
 </head>
