@@ -1747,7 +1747,7 @@
             <div class="day-sub">${count} 項行程</div>
           </div>
           <div class="day-header-actions">
-            ${isLastDay ? `<button type="button" class="btn-summary small" id="printSummaryBtn">列印旅程回顧</button>` : ''}
+            ${isLastDay ? `<button type="button" class="btn-summary small" id="printSummaryBtn">生成旅程回顧PDF</button>` : ''}
             ${isEditMode ? `<button type="button" class="primary small" id="addItemBtn">+ 新增行程</button>` : ''}
           </div>
         </div>
@@ -1945,7 +1945,18 @@
     });
 
     function buildShareUrl() {
-      const compressed = LZString.compressToEncodedURIComponent(JSON.stringify(state));
+      const cleanState = {
+        ...state,
+        days: state.days.map(d => ({
+          ...d,
+          items: (d.items || []).map(item => ({
+            ...item,
+            status: '',
+            changedNote: ''
+          }))
+        }))
+      };
+      const compressed = LZString.compressToEncodedURIComponent(JSON.stringify(cleanState));
       return window.location.origin + window.location.pathname + window.location.search + '#data=' + compressed;
     }
 
