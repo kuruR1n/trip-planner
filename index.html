@@ -93,6 +93,9 @@
       align-items: center;
     }
 
+    .edit-only-btn { display: none; }
+    body.editing .edit-only-btn { display: inline-flex; }
+
     button {
       font-family: inherit;
       font-size: 0.88rem;
@@ -126,6 +129,13 @@
       color: var(--teal);
     }
     button.btn-sync:hover:not(:disabled) { background: #d1fae5; }
+
+    button.btn-summary {
+      background: #eef2ff;
+      border-color: #c7d2fe;
+      color: #3730a3;
+    }
+    button.btn-summary:hover:not(:disabled) { background: #e0e7ff; }
 
     button.btn-edit,
     button.primary {
@@ -324,6 +334,7 @@
     /* Day Panel */
     .day-header {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       margin: 14px 2px 12px;
@@ -333,6 +344,12 @@
       margin: 0;
       font-size: 1.25rem;
       font-weight: 800;
+    }
+    .day-header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
     }
     .day-sub {
       font-size: 0.84rem;
@@ -362,6 +379,22 @@
       align-items: flex-start;
       transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
     }
+
+    /* Soft status backgrounds (low saturation, easy on the eyes) */
+    .item-card.status-done {
+      background: #f2fbf6;
+      border-color: #bbf7d0;
+    }
+    .item-card.status-changed {
+      background: #f0f8ff;
+      border-color: #bae6fd;
+    }
+    .item-card.status-missed {
+      background: #fff5f5;
+      border-color: #fecaca;
+    }
+
+    /* Active time highlight layers ON TOP of status using lift + left accent bar */
     .item-card.is-now {
       --now-color: #a78bfa;
       background: color-mix(in srgb, var(--now-color) 13%, #ffffff);
@@ -372,11 +405,19 @@
       transform: translateY(-2px);
       position: relative;
     }
+    .item-card.is-now.status-done,
+    .item-card.is-now.status-changed,
+    .item-card.is-now.status-missed {
+      box-shadow:
+        0 10px 24px color-mix(in srgb, var(--now-color) 22%, transparent),
+        inset 5px 0 0 var(--now-color);
+    }
+
     .now-pill {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      margin-left: 6px;
+      margin-left: 4px;
       padding: 2px 8px;
       border-radius: 999px;
       font-size: 0.72rem;
@@ -385,6 +426,20 @@
       background: color-mix(in srgb, var(--now-color, #a78bfa) 18%, #ffffff);
       border: 1px solid color-mix(in srgb, var(--now-color, #a78bfa) 38%, transparent);
     }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .status-pill.done { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .status-pill.changed { background: #e0f2fe; color: #075985; border-color: #7dd3fc; }
+    .status-pill.missed { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+
     .item-card.dragging {
       opacity: 0.55;
       transform: scale(0.99);
@@ -491,6 +546,41 @@
     .cat-shop { background: #fdf2f8; color: #be185d; border-color: #fbcfe8; }
     .cat-other { background: #f3f4f6; color: #374151; border-color: #e5e7eb; }
 
+    /* Right-side status buttons */
+    .status-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .status-btn {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border-radius: 9px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: #9ca3af;
+    }
+    .status-btn:hover { background: #f9fafb; color: #4b5563; }
+    .status-btn.done.active {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #15803d;
+    }
+    .status-btn.changed.active {
+      background: #e0f2fe;
+      border-color: #7dd3fc;
+      color: #0369a1;
+    }
+    .status-btn.missed.active {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #b91c1c;
+    }
+
     .edit-controls {
       display: inline-flex;
       align-items: center;
@@ -515,10 +605,26 @@
       margin: 2px 0;
       word-break: break-word;
     }
+    .item-card.status-missed .item-title {
+      color: #7f1d1d;
+      text-decoration: line-through;
+      text-decoration-color: rgba(185, 28, 28, 0.45);
+    }
     .item-place {
       font-size: 0.88rem;
       color: #4b5563;
       margin: 2px 0;
+    }
+    .item-changed-note {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 4px 10px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #075985;
+      background: #e0f2fe;
+      border: 1px solid #bae6fd;
     }
     .item-note {
       font-size: 0.86rem;
@@ -548,6 +654,19 @@
     }
     .map-link:hover { background: #d1fae5; }
     .map-link:active { transform: scale(0.97); }
+
+    /* Print summary stats bar */
+    .print-summary-bar {
+      display: none;
+      margin: 10px 0 14px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #1f2937;
+    }
 
     /* Modal */
     .modal-backdrop {
@@ -687,9 +806,9 @@
     }
 
     @media print {
-      body { background: #fff; }
+      body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .topbar { position: static; border-bottom: 2px solid #111827; }
-      .toolbar, .tabs-section, .day-panel, .modal-backdrop, .toast, .edit-controls, .drag-handle, .now-pill, .color-field { display: none !important; }
+      .toolbar, .tabs-section, .day-panel, .modal-backdrop, .toast, .edit-controls, .drag-handle, .now-pill, .color-field, .status-actions { display: none !important; }
       .container { max-width: 100%; padding: 12px 0; }
       .meta-card { box-shadow: none; border: none; padding: 0 0 10px; }
       .trip-title-input { border-bottom: none; padding: 0; }
@@ -711,6 +830,19 @@
         transform: none !important;
         padding: 10px 12px;
         margin-bottom: 8px;
+      }
+      body.print-summary .print-summary-bar { display: block; }
+      body.print-summary .item-card.status-done {
+        background: #f2fbf6 !important;
+        border-color: #86efac !important;
+      }
+      body.print-summary .item-card.status-changed {
+        background: #f0f8ff !important;
+        border-color: #7dd3fc !important;
+      }
+      body.print-summary .item-card.status-missed {
+        background: #fff5f5 !important;
+        border-color: #fca5a5 !important;
       }
       .map-link { background: none; border: none; padding: 0; color: var(--teal); }
     }
@@ -752,6 +884,8 @@
           </svg>
           <span>分享 / 載入 / 清空行程</span>
         </button>
+        <button id="undoBtn" class="small edit-only-btn" type="button" disabled title="復原（Ctrl/Cmd + Z）">↩ 上一步</button>
+        <button id="redoBtn" class="small edit-only-btn" type="button" disabled title="重做（Ctrl/Cmd + Y）">↪ 下一步</button>
         <button id="editToggleBtn" class="btn-edit" type="button">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 20h9"></path>
@@ -798,6 +932,23 @@
 
     <main id="dayPanel" class="day-panel" style="margin-top:16px;"></main>
     <section id="printView" class="print-only"></section>
+  </div>
+
+  <!-- 行程變更備註彈窗 -->
+  <div id="changeNoteModal" class="modal-backdrop" style="z-index: 55;">
+    <div class="modal" style="max-width: 420px;">
+      <h3>行程變更備註</h3>
+      <form id="changeNoteForm">
+        <div class="form-group">
+          <label for="changeNoteInput">這個行程後來改去了哪裡？（或做了什麼調整）</label>
+          <input id="changeNoteInput" type="text" placeholder="例如：改去附近咖啡廳 / 順延到隔天" required />
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="cancelChangeNoteBtn">取消</button>
+          <button type="submit" class="primary">確定標記為更動</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- 編輯行程彈窗 -->
@@ -991,6 +1142,7 @@
     const SHORT_BASE_URL = 'https://trip-shortener.kuuururin.workers.dev';
     const SHORTENER_API = `${SHORT_BASE_URL}/api/create`;
     const DEFAULT_NOW_COLOR = '#a78bfa';
+    const MAX_HISTORY = 10;
 
     const CATEGORIES = {
       spot: { label: '景點', icon: '📍', cls: 'cat-spot' },
@@ -1001,12 +1153,21 @@
       other: { label: '其他', icon: '📝', cls: 'cat-other' }
     };
 
+    const STATUS_META = {
+      done: { label: '已去過', icon: '✓' },
+      changed: { label: '行程更動', icon: '△' },
+      missed: { label: '沒去成', icon: '✕' }
+    };
+
     const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
 
     let state = { title: '', startDate: '', endDate: '', nowColor: DEFAULT_NOW_COLOR, days: [] };
+    let undoStack = [];
+    let redoStack = [];
     let activeDayIndex = 0;
     let isEditMode = false;
     let editingItemId = null;
+    let pendingChangeItemId = null;
     let selectedCategory = 'spot';
     let timeMode = 'range';
     let dragSrcIndex = null;
@@ -1016,12 +1177,18 @@
     const elEnd = document.getElementById('endDate');
     const elNowColor = document.getElementById('nowHighlightColor');
     const elDayCount = document.getElementById('dayCountBadge');
+    const elUndoBtn = document.getElementById('undoBtn');
+    const elRedoBtn = document.getElementById('redoBtn');
     const elEditToggle = document.getElementById('editToggleBtn');
     const elEditToggleText = document.getElementById('editToggleText');
     const elTabsSection = document.getElementById('tabsSection');
     const elTabs = document.getElementById('tabsBar');
     const elPanel = document.getElementById('dayPanel');
     const elPrintView = document.getElementById('printView');
+
+    const changeNoteModal = document.getElementById('changeNoteModal');
+    const changeNoteForm = document.getElementById('changeNoteForm');
+    const changeNoteInput = document.getElementById('changeNoteInput');
 
     const itemModal = document.getElementById('itemModal');
     const itemForm = document.getElementById('itemForm');
@@ -1066,6 +1233,48 @@
 
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function cloneState(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function updateHistoryButtons() {
+      elUndoBtn.disabled = undoStack.length === 0;
+      elRedoBtn.disabled = redoStack.length === 0;
+      elUndoBtn.title = `上一步（可復原 ${undoStack.length} 步）`;
+      elRedoBtn.title = `下一步（可重做 ${redoStack.length} 步）`;
+    }
+
+    function pushHistory() {
+      undoStack.push(cloneState(state));
+      if (undoStack.length > MAX_HISTORY) undoStack.shift();
+      redoStack = [];
+      updateHistoryButtons();
+    }
+
+    function undo() {
+      if (undoStack.length === 0) return;
+      redoStack.push(cloneState(state));
+      state = undoStack.pop();
+      state.nowColor = state.nowColor || DEFAULT_NOW_COLOR;
+      if (activeDayIndex >= state.days.length) activeDayIndex = Math.max(0, state.days.length - 1);
+      saveState();
+      render();
+      updateHistoryButtons();
+      showToast('已復原');
+    }
+
+    function redo() {
+      if (redoStack.length === 0) return;
+      undoStack.push(cloneState(state));
+      state = redoStack.pop();
+      state.nowColor = state.nowColor || DEFAULT_NOW_COLOR;
+      if (activeDayIndex >= state.days.length) activeDayIndex = Math.max(0, state.days.length - 1);
+      saveState();
+      render();
+      updateHistoryButtons();
+      showToast('已重做');
     }
 
     function isValidState(obj) {
@@ -1198,7 +1407,7 @@
       return m === 0 ? `約 ${h} 小時` : `約 ${h} 小時 ${m} 分鐘`;
     }
 
-    function rebuildDays(prevStart, prevEnd) {
+    function rebuildDays(prevStart, prevEnd, recordHistory = true) {
       if (!state.startDate || !state.endDate) return;
       const start = new Date(state.startDate + 'T00:00:00');
       const end = new Date(state.endDate + 'T00:00:00');
@@ -1236,6 +1445,8 @@
         }
       }
 
+      if (recordHistory) pushHistory();
+
       state.days = newDates.map((iso, idx) => ({
         date: iso,
         items: (state.days[idx] && state.days[idx].items) ? state.days[idx].items : []
@@ -1251,6 +1462,58 @@
         .replace(/&/g, '&amp;').replace(/</g, '&lt;')
         .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
+
+    function setItemStatus(itemId, nextStatus) {
+      const day = state.days[activeDayIndex];
+      if (!day) return;
+      const item = day.items.find(x => x.id === itemId);
+      if (!item) return;
+
+      if (nextStatus === 'changed' && item.status !== 'changed') {
+        pendingChangeItemId = itemId;
+        changeNoteInput.value = item.changedNote || '';
+        changeNoteModal.classList.add('open');
+        setTimeout(() => changeNoteInput.focus(), 50);
+        return;
+      }
+
+      pushHistory();
+      if (item.status === nextStatus) {
+        item.status = '';
+        item.changedNote = '';
+      } else {
+        item.status = nextStatus;
+        if (nextStatus !== 'changed') item.changedNote = '';
+      }
+      saveState();
+      render();
+    }
+
+    changeNoteForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const day = state.days[activeDayIndex];
+      const item = day?.items.find(x => x.id === pendingChangeItemId);
+      if (!item) { changeNoteModal.classList.remove('open'); return; }
+      pushHistory();
+      item.status = 'changed';
+      item.changedNote = changeNoteInput.value.trim();
+      pendingChangeItemId = null;
+      changeNoteModal.classList.remove('open');
+      saveState();
+      render();
+      showToast('已標記為行程更動');
+    });
+
+    document.getElementById('cancelChangeNoteBtn').addEventListener('click', () => {
+      pendingChangeItemId = null;
+      changeNoteModal.classList.remove('open');
+    });
+    changeNoteModal.addEventListener('click', (e) => {
+      if (e.target === changeNoteModal) {
+        pendingChangeItemId = null;
+        changeNoteModal.classList.remove('open');
+      }
+    });
 
     function renderTimeColHtml(item) {
       if (item.timeMode === 'period') {
@@ -1284,39 +1547,53 @@
       const showMap = item.category !== 'transport' && item.mapUrl;
       const isNow = !isPrint && isItemHappeningNow(dayDate, item);
       const nowColor = escapeHtml(state.nowColor || DEFAULT_NOW_COLOR);
+      const status = item.status || '';
+      const statusMeta = STATUS_META[status];
+      const statusCls = statusMeta ? ` status-${status}` : '';
 
       return `
-        <article class="item-card${isNow ? ' is-now' : ''}" style="${isNow ? `--now-color:${nowColor};` : ''}" data-index="${idx}">
+        <article class="item-card${statusCls}${isNow ? ' is-now' : ''}" style="${isNow ? `--now-color:${nowColor};` : ''}" data-index="${idx}">
           ${showEditControls ? `<div class="drag-handle" title="拖曳排序">⋮⋮</div>` : ''}
           ${renderTimeColHtml(item)}
           <div class="content-col">
             <div class="card-top-row">
               <div class="badge-group">
                 <span class="cat-badge ${cat.cls}">${cat.icon} ${escapeHtml(catLabel)}</span>
+                ${statusMeta ? `<span class="status-pill ${status}">${statusMeta.icon} ${statusMeta.label}</span>` : ''}
                 ${isNow ? `<span class="now-pill">進行中</span>` : ''}
               </div>
-              ${showEditControls ? `
-                <div class="edit-controls">
-                  <button type="button" class="icon-action" data-edit="${item.id}" title="編輯">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M12 20h9"></path>
-                      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-                    </svg>
-                  </button>
-                  <button type="button" class="icon-action del" data-del="${item.id}" title="刪除">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <polyline points="3 6 5 6 21 6"></polyline>
-                      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-                      <path d="M10 11v6"></path>
-                      <path d="M14 11v6"></path>
-                      <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
-                    </svg>
-                  </button>
-                </div>
-              ` : ''}
+              <div style="display:inline-flex; align-items:center; gap:6px;">
+                ${!isPrint ? `
+                  <div class="status-actions" role="group" aria-label="行程狀態">
+                    <button type="button" class="status-btn done${status === 'done' ? ' active' : ''}" data-status="done" data-id="${item.id}" title="已去過">✓</button>
+                    <button type="button" class="status-btn changed${status === 'changed' ? ' active' : ''}" data-status="changed" data-id="${item.id}" title="行程更動（填寫改去哪裡）">△</button>
+                    <button type="button" class="status-btn missed${status === 'missed' ? ' active' : ''}" data-status="missed" data-id="${item.id}" title="沒去成">✕</button>
+                  </div>
+                ` : ''}
+                ${showEditControls ? `
+                  <div class="edit-controls">
+                    <button type="button" class="icon-action" data-edit="${item.id}" title="編輯">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 20h9"></path>
+                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                      </svg>
+                    </button>
+                    <button type="button" class="icon-action del" data-del="${item.id}" title="刪除">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                        <path d="M10 11v6"></path>
+                        <path d="M14 11v6"></path>
+                        <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+                      </svg>
+                    </button>
+                  </div>
+                ` : ''}
+              </div>
             </div>
             <div class="item-title">${escapeHtml(item.title)}</div>
             ${item.category !== 'transport' && item.placeName ? `<div class="item-place">${escapeHtml(item.placeName)}</div>` : ''}
+            ${status === 'changed' && item.changedNote ? `<div class="item-changed-note">△ 改去：${escapeHtml(item.changedNote)}</div>` : ''}
             ${item.note ? `<div class="item-note">${escapeHtml(item.note)}</div>` : ''}
             ${showMap ? `
               <div class="card-map-divider">
@@ -1361,6 +1638,7 @@
           card.classList.remove('drag-over');
           const fromIdx = dragSrcIndex !== null ? dragSrcIndex : Number(e.dataTransfer?.getData('text/plain'));
           if (Number.isNaN(fromIdx) || fromIdx === idx) return;
+          pushHistory();
           const day = state.days[activeDayIndex];
           const [moved] = day.items.splice(fromIdx, 1);
           day.items.splice(idx, 0, moved);
@@ -1376,9 +1654,28 @@
       });
     }
 
+    function calcTripStats() {
+      let total = 0, done = 0, changed = 0, missed = 0;
+      state.days.forEach(d => {
+        (d.items || []).forEach(item => {
+          total++;
+          if (item.status === 'done') done++;
+          else if (item.status === 'changed') changed++;
+          else if (item.status === 'missed') missed++;
+        });
+      });
+      return { total, done, changed, missed, unmarked: total - done - changed - missed };
+    }
+
     function renderPrintView() {
       if (state.days.length === 0) { elPrintView.innerHTML = ''; return; }
-      elPrintView.innerHTML = state.days.map((d, i) => `
+      const s = calcTripStats();
+      const summaryHtml = `
+        <div class="print-summary-bar">
+          旅程回顧統計：共 ${s.total} 項 ｜ ✓ 已去過 ${s.done} ｜ △ 行程更動 ${s.changed} ｜ ✕ 沒去成 ${s.missed} ｜ 未標記 ${s.unmarked}
+        </div>
+      `;
+      elPrintView.innerHTML = summaryHtml + state.days.map((d, i) => `
         <div class="print-day">
           <h3>Day ${i + 1} • ${formatFullDate(d.date)}</h3>
           ${(!d.items || d.items.length === 0)
@@ -1388,7 +1685,20 @@
       `).join('');
     }
 
+    function printSummaryTrip() {
+      renderPrintView();
+      document.body.classList.add('print-summary');
+      const cleanup = () => {
+        document.body.classList.remove('print-summary');
+        window.removeEventListener('afterprint', cleanup);
+      };
+      window.addEventListener('afterprint', cleanup);
+      window.print();
+    }
+
     function render() {
+      document.body.classList.toggle('editing', isEditMode);
+
       elTitle.value = state.title || '';
       elStart.value = state.startDate || '';
       elEnd.value = state.endDate || '';
@@ -1429,13 +1739,17 @@
 
       const day = state.days[activeDayIndex];
       const count = day.items ? day.items.length : 0;
+      const isLastDay = activeDayIndex === state.days.length - 1;
       const headerHtml = `
         <div class="day-header">
           <div>
             <h2>Day ${activeDayIndex + 1} • ${formatFullDate(day.date)}</h2>
             <div class="day-sub">${count} 項行程</div>
           </div>
-          ${isEditMode ? `<button type="button" class="primary small" id="addItemBtn">+ 新增行程</button>` : ''}
+          <div class="day-header-actions">
+            ${isLastDay ? `<button type="button" class="btn-summary small" id="printSummaryBtn">列印旅程回顧</button>` : ''}
+            ${isEditMode ? `<button type="button" class="primary small" id="addItemBtn">+ 新增行程</button>` : ''}
+          </div>
         </div>
       `;
       const listHtml = count === 0
@@ -1446,6 +1760,13 @@
 
       const addBtn = document.getElementById('addItemBtn');
       if (addBtn) addBtn.addEventListener('click', () => openItemModal(null));
+
+      const summaryBtn = document.getElementById('printSummaryBtn');
+      if (summaryBtn) summaryBtn.addEventListener('click', printSummaryTrip);
+
+      elPanel.querySelectorAll('[data-status]').forEach(btn => {
+        btn.addEventListener('click', () => setItemStatus(btn.dataset.id, btn.dataset.status));
+      });
 
       if (isEditMode) {
         bindDragAndDrop();
@@ -1526,6 +1847,7 @@
     function deleteItem(id) {
       const day = state.days[activeDayIndex];
       if (!day) return;
+      pushHistory();
       day.items = day.items.filter(x => x.id !== id);
       saveState(); render(); showToast('已刪除');
     }
@@ -1535,13 +1857,13 @@
       const prevStart = state.startDate;
       const prevEnd = state.endDate;
       state.startDate = elStart.value;
-      rebuildDays(prevStart, prevEnd);
+      rebuildDays(prevStart, prevEnd, true);
     });
     elEnd.addEventListener('change', () => {
       const prevStart = state.startDate;
       const prevEnd = state.endDate;
       state.endDate = elEnd.value;
-      rebuildDays(prevStart, prevEnd);
+      rebuildDays(prevStart, prevEnd, true);
     });
     elNowColor.addEventListener('input', () => {
       state.nowColor = elNowColor.value;
@@ -1555,8 +1877,31 @@
       render();
     });
 
+    elUndoBtn.addEventListener('click', undo);
+    elRedoBtn.addEventListener('click', redo);
+
+    document.addEventListener('keydown', (e) => {
+      if (!isEditMode) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (itemModal.classList.contains('open') || syncModal.classList.contains('open') || promptHelpModal.classList.contains('open') || changeNoteModal.classList.contains('open')) return;
+
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        undo();
+      } else if (mod && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) {
+        e.preventDefault();
+        redo();
+      }
+    });
+
     elEditToggle.addEventListener('click', () => { isEditMode = !isEditMode; render(); });
-    document.getElementById('printBtn').addEventListener('click', () => { renderPrintView(); window.print(); });
+    document.getElementById('printBtn').addEventListener('click', () => {
+      document.body.classList.remove('print-summary');
+      renderPrintView();
+      window.print();
+    });
 
     fStartTime.addEventListener('input', validateAndUpdateDurationHint);
     fEndTime.addEventListener('input', validateAndUpdateDurationHint);
@@ -1572,6 +1917,8 @@
       const day = state.days[activeDayIndex];
       if (!day) return;
       if (timeMode === 'range' && !validateAndUpdateDurationHint()) { showToast('請先修正時間設定'); return; }
+      pushHistory();
+      const existing = editingItemId ? day.items.find(x => x.id === editingItemId) : null;
       const payload = {
         id: editingItemId || ('item-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
         category: selectedCategory,
@@ -1584,7 +1931,9 @@
         title: fTitle.value.trim(),
         placeName: selectedCategory === 'transport' ? '' : fPlaceName.value.trim(),
         mapUrl: selectedCategory === 'transport' ? '' : fMapUrl.value.trim(),
-        note: fNote.value.trim()
+        note: fNote.value.trim(),
+        status: existing?.status || '',
+        changedNote: existing?.changedNote || ''
       };
       if (editingItemId) {
         const idx = day.items.findIndex(x => x.id === editingItemId);
@@ -1686,6 +2035,7 @@
 
     document.getElementById('resetAllBtn').addEventListener('click', () => {
       if (!confirm('確定要清空所有行程嗎？')) return;
+      pushHistory();
       state = { title: '', startDate: '', endDate: '', nowColor: DEFAULT_NOW_COLOR, days: [] };
       activeDayIndex = 0; saveState(); render();
       syncModal.classList.remove('open'); showToast('已清空');
@@ -1694,6 +2044,7 @@
     function applyImportedState(rawText) {
       const parsed = JSON.parse(rawText);
       if (!isValidState(parsed)) throw new Error('Invalid format');
+      pushHistory();
       state = {
         title: parsed.title || '',
         startDate: parsed.startDate || '',
@@ -1705,7 +2056,7 @@
         }))
       };
       if (state.startDate && state.endDate && state.days.length === 0) {
-        rebuildDays();
+        rebuildDays(undefined, undefined, false);
       } else {
         activeDayIndex = 0;
         focusTodayTabIfExists();
@@ -1774,6 +2125,7 @@
     }, 60000);
 
     loadInitialState();
+    updateHistoryButtons();
     render();
   </script>
 </body>
