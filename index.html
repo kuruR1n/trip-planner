@@ -123,6 +123,13 @@
     }
     button.btn-print:hover:not(:disabled) { background: #e5e7eb; }
 
+    button.btn-guide {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+      color: #334155;
+    }
+    button.btn-guide:hover:not(:disabled) { background: #e2e8f0; }
+
     button.btn-sync {
       background: var(--teal-soft);
       border-color: var(--teal-border);
@@ -377,7 +384,39 @@
       display: flex;
       gap: 16px;
       align-items: flex-start;
+      position: relative;
       transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    /* Backup card styling + L-shaped curved connector */
+    .item-card.is-backup {
+      margin-left: 36px;
+      background: #f8fafc;
+      border-color: #cbd5e1;
+      border-style: dashed;
+      box-shadow: none;
+    }
+    .item-card.is-backup::before {
+      content: "";
+      position: absolute;
+      left: -25px;
+      top: -24px;
+      width: 24px;
+      height: calc(50% + 24px);
+      border-left: 2px solid #cbd5e1;
+      border-bottom: 2px solid #cbd5e1;
+      border-bottom-left-radius: 14px;
+      pointer-events: none;
+    }
+    .backup-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #475569;
+      background: #e2e8f0;
     }
 
     /* Soft status backgrounds (low saturation, easy on the eyes) */
@@ -403,7 +442,6 @@
         0 10px 24px color-mix(in srgb, var(--now-color) 22%, transparent),
         inset 4px 0 0 var(--now-color);
       transform: translateY(-2px);
-      position: relative;
     }
     .item-card.is-now.status-done,
     .item-card.is-now.status-changed,
@@ -504,6 +542,11 @@
     }
     .time-main-single { font-weight: 700; font-size: 0.95rem; color: var(--text); }
     .time-dur { font-size: 0.76rem; color: var(--muted); padding-left: 19px; }
+    .time-inherited-tag {
+      font-size: 0.7rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
     .overnight-tag {
       display: inline-block;
       margin-left: 4px;
@@ -700,6 +743,7 @@
       color: #374151;
     }
     .form-group input,
+    .form-group select,
     .form-group textarea {
       width: 100%;
       border: 1px solid var(--line);
@@ -711,6 +755,7 @@
       background: #fff;
     }
     .form-group input:focus,
+    .form-group select:focus,
     .form-group textarea:focus {
       outline: none;
       border-color: var(--primary);
@@ -801,6 +846,13 @@
     @media (max-width: 600px) {
       .cat-grid { grid-template-columns: repeat(3, 1fr); }
       .item-card { flex-direction: column; gap: 8px; }
+      .item-card.is-backup { margin-left: 24px; }
+      .item-card.is-backup::before {
+        left: -19px;
+        top: -20px;
+        width: 18px;
+        height: calc(36px + 20px);
+      }
       .drag-handle { align-self: flex-start; }
       .row-2 { grid-template-columns: 1fr; }
     }
@@ -830,6 +882,17 @@
         transform: none !important;
         padding: 10px 12px;
         margin-bottom: 8px;
+      }
+      .item-card.is-backup {
+        margin-left: 32px;
+        background: #f8fafc !important;
+        border-style: dashed !important;
+      }
+      .item-card.is-backup::before {
+        left: -22px;
+        top: -22px;
+        width: 21px;
+        height: calc(50% + 22px);
       }
 
       /* 預設（一般列印）：隱藏狀態標記、改去備註與刪除線 */
@@ -893,6 +956,14 @@
           </svg>
           <span>生成PDF / 列印</span>
         </button>
+        <button id="guideBtn" class="btn-guide" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          <span>使用說明</span>
+        </button>
         <button id="syncBtn" class="btn-sync" type="button">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="18" cy="5" r="3"></circle>
@@ -953,6 +1024,23 @@
     <section id="printView" class="print-only"></section>
   </div>
 
+  <!-- 使用說明彈窗（先放簡單版，後續自行補充） -->
+  <div id="guideModal" class="modal-backdrop" style="z-index: 60;">
+    <div class="modal" style="max-width: 460px;">
+      <h3>使用說明</h3>
+      <div class="form-group" style="font-size:0.92rem; color:#374151; line-height:1.65;">
+        <ul style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:6px;">
+          <li>改完行程要分享給別人，記得按「分享 / 載入 / 清空行程」→「生成短網址與代碼」。</li>
+          <li>備案若沒填時間，會自動沿用歸屬主案的時段。</li>
+          <li>一般列印為乾淨版；最後一天可生成旅程回顧 PDF。</li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="closeGuideBtn" class="primary">關閉</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 行程變更備註彈窗 -->
   <div id="changeNoteModal" class="modal-backdrop" style="z-index: 55;">
     <div class="modal" style="max-width: 420px;">
@@ -975,6 +1063,11 @@
     <div class="modal">
       <h3 id="itemModalTitle">新增行程</h3>
       <form id="itemForm">
+        <div class="form-group" id="backupParentGroup" style="display:none;">
+          <label for="fBackupParent">歸屬主行程（必填）</label>
+          <select id="fBackupParent"></select>
+        </div>
+
         <div class="form-group">
           <label>行程類別</label>
           <div class="cat-grid" id="catGrid">
@@ -1186,6 +1279,7 @@
     let activeDayIndex = 0;
     let isEditMode = false;
     let editingItemId = null;
+    let isBackupMode = false;
     let pendingChangeItemId = null;
     let selectedCategory = 'spot';
     let timeMode = 'range';
@@ -1205,12 +1299,16 @@
     const elPanel = document.getElementById('dayPanel');
     const elPrintView = document.getElementById('printView');
 
+    const guideModal = document.getElementById('guideModal');
+
     const changeNoteModal = document.getElementById('changeNoteModal');
     const changeNoteForm = document.getElementById('changeNoteForm');
     const changeNoteInput = document.getElementById('changeNoteInput');
 
     const itemModal = document.getElementById('itemModal');
     const itemForm = document.getElementById('itemForm');
+    const backupParentGroup = document.getElementById('backupParentGroup');
+    const fBackupParent = document.getElementById('fBackupParent');
     const catGrid = document.getElementById('catGrid');
     const customCatGroup = document.getElementById('customCatGroup');
     const fCustomCategory = document.getElementById('fCustomCategory');
@@ -1298,6 +1396,50 @@
 
     function isValidState(obj) {
       return obj && typeof obj === 'object' && Array.isArray(obj.days);
+    }
+
+    function getOrderedDayItems(items = []) {
+      const mains = items.filter(x => !x.isBackup);
+      const backups = items.filter(x => x.isBackup);
+      const result = [];
+      const usedBackupIds = new Set();
+
+      mains.forEach(main => {
+        result.push(main);
+        backups.forEach(bk => {
+          if (bk.parentItemId === main.id) {
+            result.push(bk);
+            usedBackupIds.add(bk.id);
+          }
+        });
+      });
+
+      backups.forEach(bk => {
+        if (!usedBackupIds.has(bk.id)) result.push(bk);
+      });
+
+      return result;
+    }
+
+    function hasOwnTime(item) {
+      if (!item) return false;
+      if (item.timeMode === 'period') return Boolean((item.periodLabel || '').trim());
+      return Boolean(item.startTime || item.endTime);
+    }
+
+    function resolveEffectiveTime(item, parentItem = null) {
+      if (!item.isBackup || hasOwnTime(item) || !parentItem) {
+        return { ...item, isInheritedTime: false };
+      }
+      return {
+        ...item,
+        timeMode: parentItem.timeMode || 'range',
+        startTime: parentItem.startTime || '',
+        endTime: parentItem.endTime || '',
+        overnight: Boolean(parentItem.overnight),
+        periodLabel: parentItem.periodLabel || '',
+        isInheritedTime: true
+      };
     }
 
     function getLocalDateIso(now = new Date()) {
@@ -1535,8 +1677,9 @@
     });
 
     function renderTimeColHtml(item) {
+      const inheritedTag = item.isInheritedTime ? `<div class="time-inherited-tag">同主案</div>` : '';
       if (item.timeMode === 'period') {
-        return `<div class="time-col"><div class="time-main-single">${escapeHtml(item.periodLabel || '未指定')}</div></div>`;
+        return `<div class="time-col"><div class="time-main-single">${escapeHtml(item.periodLabel || '未指定')}</div>${inheritedTag}</div>`;
       }
       if (item.startTime && item.endTime) {
         const mins = calcDurationMinutes(item.startTime, item.endTime, !!item.overnight);
@@ -1551,33 +1694,38 @@
               </div>
             </div>
             ${durTxt ? `<div class="time-dur">${durTxt}</div>` : ''}
+            ${inheritedTag}
           </div>
         `;
       }
       const single = item.startTime || (item.endTime ? `~ ${item.endTime}` : '時間未定');
-      return `<div class="time-col"><div class="time-main-single">${single}</div></div>`;
+      return `<div class="time-col"><div class="time-main-single">${single}</div>${inheritedTag}</div>`;
     }
 
-    function renderCardHtml(item, idx, showEditControls, dayDate, isPrint = false) {
+    function renderCardHtml(item, idx, showEditControls, dayDate, isPrint = false, prevItem = null, parentItem = null) {
+      const effectiveItem = resolveEffectiveTime(item, parentItem);
       const cat = CATEGORIES[item.category] || CATEGORIES.other;
       const catLabel = (item.category === 'other' && item.customCategory)
         ? item.customCategory
         : cat.label;
-      const showMap = item.category !== 'transport' && item.mapUrl;
-      const isNow = !isPrint && isItemHappeningNow(dayDate, item);
+      const resolvedMapUrl = typeof buildAutoMapsUrl === 'function' ? buildAutoMapsUrl(item, prevItem) : (item.mapUrl || '');
+      const showMap = Boolean(resolvedMapUrl);
+      const isNow = !isPrint && isItemHappeningNow(dayDate, effectiveItem);
       const nowColor = escapeHtml(state.nowColor || DEFAULT_NOW_COLOR);
       const status = item.status || '';
       const statusMeta = STATUS_META[status];
       const statusCls = statusMeta ? ` status-${status}` : '';
+      const backupCls = item.isBackup ? ' is-backup' : '';
 
       return `
-        <article class="item-card${statusCls}${isNow ? ' is-now' : ''}" style="${isNow ? `--now-color:${nowColor};` : ''}" data-index="${idx}">
+        <article class="item-card${backupCls}${statusCls}${isNow ? ' is-now' : ''}" style="${isNow ? `--now-color:${nowColor};` : ''}" data-index="${idx}">
           ${showEditControls ? `<div class="drag-handle" title="拖曳排序">⋮⋮</div>` : ''}
-          ${renderTimeColHtml(item)}
+          ${renderTimeColHtml(effectiveItem)}
           <div class="content-col">
             <div class="card-top-row">
               <div class="badge-group">
                 <span class="cat-badge ${cat.cls}">${cat.icon} ${escapeHtml(catLabel)}</span>
+                ${item.isBackup ? `<span class="backup-pill">備案</span>` : ''}
                 ${statusMeta ? `<span class="status-pill ${status}">${statusMeta.icon} ${statusMeta.label}</span>` : ''}
                 ${isNow ? `<span class="now-pill">進行中</span>` : ''}
               </div>
@@ -1616,12 +1764,12 @@
             ${item.note ? `<div class="item-note">${escapeHtml(item.note)}</div>` : ''}
             ${showMap ? `
               <div class="card-map-divider">
-                <a class="map-link" href="${escapeHtml(item.mapUrl)}" target="_blank" rel="noopener noreferrer">
+                <a class="map-link" href="${escapeHtml(resolvedMapUrl)}" target="_blank" rel="noopener noreferrer">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
                     <circle cx="12" cy="10" r="3"></circle>
                   </svg>
-                  查看地圖
+                  ${item.category === 'transport' ? '開啟路線' : '查看地圖'}
                 </a>
               </div>
             ` : ''}
@@ -1657,10 +1805,21 @@
           card.classList.remove('drag-over');
           const fromIdx = dragSrcIndex !== null ? dragSrcIndex : Number(e.dataTransfer?.getData('text/plain'));
           if (Number.isNaN(fromIdx) || fromIdx === idx) return;
-          pushHistory();
           const day = state.days[activeDayIndex];
-          const [moved] = day.items.splice(fromIdx, 1);
-          day.items.splice(idx, 0, moved);
+          const ordered = getOrderedDayItems(day.items || []);
+          const movedItem = ordered[fromIdx];
+          const targetItem = ordered[idx];
+          if (!movedItem || !targetItem) return;
+
+          pushHistory();
+          const rawFrom = day.items.findIndex(x => x.id === movedItem.id);
+          const [moved] = day.items.splice(rawFrom, 1);
+          if (moved.isBackup) {
+            const nearestMain = ordered.slice(0, idx + 1).reverse().find(x => !x.isBackup);
+            if (nearestMain) moved.parentItemId = nearestMain.id;
+          }
+          const rawTo = day.items.findIndex(x => x.id === targetItem.id);
+          day.items.splice(rawTo === -1 ? day.items.length : rawTo, 0, moved);
           dragSrcIndex = null;
           saveState();
           render();
@@ -1694,14 +1853,26 @@
           旅程回顧統計：共 ${s.total} 項 ｜ ✓ 已去過 ${s.done} ｜ △ 行程更動 ${s.changed} ｜ ✕ 沒去成 ${s.missed} ｜ 未標記 ${s.unmarked}
         </div>
       `;
-      elPrintView.innerHTML = summaryHtml + state.days.map((d, i) => `
-        <div class="print-day">
-          <h3>Day ${i + 1} • ${formatFullDate(d.date)}</h3>
-          ${(!d.items || d.items.length === 0)
-            ? `<div style="color:#6b7280; font-size:0.9rem; padding:4px 2px;">（無行程）</div>`
-            : d.items.map((item, idx) => renderCardHtml(item, idx, false, d.date, true)).join('')}
-        </div>
-      `).join('');
+      elPrintView.innerHTML = summaryHtml + state.days.map((d, i) => {
+        const ordered = getOrderedDayItems(d.items || []);
+        const mainMap = new Map(ordered.filter(x => !x.isBackup).map(x => [x.id, x]));
+        return `
+          <div class="print-day">
+            <h3>Day ${i + 1} • ${formatFullDate(d.date)}</h3>
+            ${ordered.length === 0
+              ? `<div style="color:#6b7280; font-size:0.9rem; padding:4px 2px;">（無行程）</div>`
+              : ordered.map((item, idx) => renderCardHtml(
+                  item,
+                  idx,
+                  false,
+                  d.date,
+                  true,
+                  ordered[idx - 1] || null,
+                  item.isBackup ? (mainMap.get(item.parentItemId) || null) : null
+                )).join('')}
+          </div>
+        `;
+      }).join('');
     }
 
     function printSummaryTrip() {
@@ -1757,7 +1928,10 @@
       }
 
       const day = state.days[activeDayIndex];
-      const count = day.items ? day.items.length : 0;
+      const orderedItems = getOrderedDayItems(day.items || []);
+      const mainMap = new Map(orderedItems.filter(x => !x.isBackup).map(x => [x.id, x]));
+      const mainCount = mainMap.size;
+      const count = orderedItems.length;
       const isLastDay = activeDayIndex === state.days.length - 1;
       const headerHtml = `
         <div class="day-header">
@@ -1767,18 +1941,32 @@
           </div>
           <div class="day-header-actions">
             ${isLastDay ? `<button type="button" class="btn-summary small" id="printSummaryBtn">生成旅程回顧PDF</button>` : ''}
-            ${isEditMode ? `<button type="button" class="primary small" id="addItemBtn">+ 新增行程</button>` : ''}
+            ${isEditMode ? `
+              <button type="button" class="small" id="addBackupBtn" ${mainCount === 0 ? 'disabled title="請先新增至少一項主行程"' : ''}>+ 新增備案</button>
+              <button type="button" class="primary small" id="addItemBtn">+ 新增行程</button>
+            ` : ''}
           </div>
         </div>
       `;
       const listHtml = count === 0
         ? `<div class="empty-state">${isEditMode ? '點擊右側「+ 新增行程」開始排這一天。' : '這一天還沒有安排行程。'}</div>`
-        : `<div class="items-list" id="itemsList">` + day.items.map((item, idx) => renderCardHtml(item, idx, isEditMode, day.date, false)).join('') + `</div>`;
+        : `<div class="items-list" id="itemsList">` + orderedItems.map((item, idx) => renderCardHtml(
+            item,
+            idx,
+            isEditMode,
+            day.date,
+            false,
+            orderedItems[idx - 1] || null,
+            item.isBackup ? (mainMap.get(item.parentItemId) || null) : null
+          )).join('') + `</div>`;
 
       elPanel.innerHTML = headerHtml + listHtml;
 
       const addBtn = document.getElementById('addItemBtn');
-      if (addBtn) addBtn.addEventListener('click', () => openItemModal(null));
+      if (addBtn) addBtn.addEventListener('click', () => openItemModal(null, false));
+
+      const addBackupBtn = document.getElementById('addBackupBtn');
+      if (addBackupBtn) addBackupBtn.addEventListener('click', () => openItemModal(null, true));
 
       const summaryBtn = document.getElementById('printSummaryBtn');
       if (summaryBtn) summaryBtn.addEventListener('click', printSummaryTrip);
@@ -1789,7 +1977,12 @@
 
       if (isEditMode) {
         bindDragAndDrop();
-        elPanel.querySelectorAll('[data-edit]').forEach(btn => btn.addEventListener('click', () => openItemModal(btn.dataset.edit)));
+        elPanel.querySelectorAll('[data-edit]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const target = (day.items || []).find(x => x.id === btn.dataset.edit);
+            openItemModal(btn.dataset.edit, Boolean(target?.isBackup));
+          });
+        });
         elPanel.querySelectorAll('[data-del]').forEach(btn => btn.addEventListener('click', () => deleteItem(btn.dataset.del)));
       }
       renderPrintView();
@@ -1830,14 +2023,42 @@
       return true;
     }
 
-    function openItemModal(itemId) {
+    function populateBackupParentSelect(dayItems, selectedParentId = '') {
+      const mains = (dayItems || []).filter(x => !x.isBackup);
+      fBackupParent.innerHTML = mains.map((m, i) => {
+        const timeTxt = m.timeMode === 'period'
+          ? (m.periodLabel || '')
+          : (m.startTime || '');
+        const label = `${i + 1}. ${timeTxt ? `[${timeTxt}] ` : ''}${m.title || '未命名行程'}`;
+        return `<option value="${escapeHtml(m.id)}">${escapeHtml(label)}</option>`;
+      }).join('');
+      if (selectedParentId && mains.some(m => m.id === selectedParentId)) {
+        fBackupParent.value = selectedParentId;
+      } else if (mains[0]) {
+        fBackupParent.value = mains[0].id;
+      }
+    }
+
+    function openItemModal(itemId, asBackup = false) {
       editingItemId = itemId;
       const day = state.days[activeDayIndex];
       if (!day) return;
+
+      const mains = (day.items || []).filter(x => !x.isBackup);
+      if (!itemId && asBackup && mains.length === 0) {
+        showToast('請先新增主行程，再新增備案');
+        return;
+      }
+
       if (itemId) {
         const item = day.items.find(x => x.id === itemId);
         if (!item) return;
-        document.getElementById('itemModalTitle').textContent = '編輯行程';
+        isBackupMode = Boolean(item.isBackup);
+        document.getElementById('itemModalTitle').textContent = isBackupMode ? '編輯備案' : '編輯行程';
+        backupParentGroup.style.display = isBackupMode ? 'block' : 'none';
+        fBackupParent.required = isBackupMode;
+        if (isBackupMode) populateBackupParentSelect(day.items, item.parentItemId);
+
         selectCategory(item.category || 'spot');
         fCustomCategory.value = item.customCategory || '';
         setTimeMode(item.timeMode || 'range');
@@ -1850,7 +2071,12 @@
         fMapUrl.value = item.mapUrl || '';
         fNote.value = item.note || '';
       } else {
-        document.getElementById('itemModalTitle').textContent = '新增行程';
+        isBackupMode = Boolean(asBackup);
+        document.getElementById('itemModalTitle').textContent = isBackupMode ? '新增備案' : '新增行程';
+        backupParentGroup.style.display = isBackupMode ? 'block' : 'none';
+        fBackupParent.required = isBackupMode;
+        if (isBackupMode) populateBackupParentSelect(day.items);
+
         selectCategory('spot');
         fCustomCategory.value = '';
         setTimeMode('range');
@@ -1867,7 +2093,7 @@
       const day = state.days[activeDayIndex];
       if (!day) return;
       pushHistory();
-      day.items = day.items.filter(x => x.id !== id);
+      day.items = day.items.filter(x => x.id !== id && x.parentItemId !== id);
       saveState(); render(); showToast('已刪除');
     }
 
@@ -1900,10 +2126,14 @@
     elRedoBtn.addEventListener('click', redo);
 
     document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (guideModal.classList.contains('open')) guideModal.classList.remove('open');
+        return;
+      }
       if (!isEditMode) return;
       const tag = document.activeElement?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-      if (itemModal.classList.contains('open') || syncModal.classList.contains('open') || promptHelpModal.classList.contains('open') || changeNoteModal.classList.contains('open')) return;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (itemModal.classList.contains('open') || syncModal.classList.contains('open') || promptHelpModal.classList.contains('open') || changeNoteModal.classList.contains('open') || guideModal.classList.contains('open')) return;
 
       const mod = e.ctrlKey || e.metaKey;
       if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) {
@@ -1914,6 +2144,10 @@
         redo();
       }
     });
+
+    document.getElementById('guideBtn').addEventListener('click', () => guideModal.classList.add('open'));
+    document.getElementById('closeGuideBtn').addEventListener('click', () => guideModal.classList.remove('open'));
+    guideModal.addEventListener('click', (e) => { if (e.target === guideModal) guideModal.classList.remove('open'); });
 
     elEditToggle.addEventListener('click', () => { isEditMode = !isEditMode; render(); });
     document.getElementById('printBtn').addEventListener('click', () => {
@@ -1936,10 +2170,20 @@
       const day = state.days[activeDayIndex];
       if (!day) return;
       if (timeMode === 'range' && !validateAndUpdateDurationHint()) { showToast('請先修正時間設定'); return; }
-      pushHistory();
+
       const existing = editingItemId ? day.items.find(x => x.id === editingItemId) : null;
+      const isBackup = editingItemId ? Boolean(existing?.isBackup) : isBackupMode;
+      const parentItemId = isBackup ? fBackupParent.value : '';
+      if (isBackup && !parentItemId) {
+        showToast('請選擇歸屬主行程');
+        return;
+      }
+
+      pushHistory();
       const payload = {
         id: editingItemId || ('item-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
+        isBackup,
+        parentItemId,
         category: selectedCategory,
         customCategory: selectedCategory === 'other' ? fCustomCategory.value.trim() : '',
         timeMode,
@@ -2157,6 +2401,33 @@
     loadInitialState();
     updateHistoryButtons();
     render();
+
+    function isStationQuery(text = '') {
+      return /(車站|火車站|高鐵站|捷運站|轉運站|客運站|機場|港|碼頭|[\u4e00-\u9fffA-Za-z0-9]+站)/.test(text.trim());
+    }
+
+    function buildAutoMapsUrl(item, prevItem) {
+      if (item.mapUrl && item.mapUrl.trim()) return item.mapUrl.trim();
+
+      const raw = (item.placeName || item.title || '').trim();
+      if (!raw) return '';
+
+      const routeMatch = (item.note || raw).match(/(.+?)\s*(?:->|→|到|至)\s*(.+)/);
+      if (routeMatch) {
+        const origin = routeMatch[1].trim();
+        const dest = routeMatch[2].trim();
+        return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(dest)}&travelmode=transit`;
+      }
+
+      if (item.category === 'transport' || isStationQuery(raw)) {
+        const prevPlace = (prevItem?.placeName || prevItem?.title || '').trim();
+        if (item.category === 'transport' && prevPlace && prevPlace !== raw) {
+          return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(prevPlace)}&destination=${encodeURIComponent(raw)}&travelmode=transit`;
+        }
+        return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(raw)}`;
+      }
+      return '';
+    }
   </script>
 </body>
 </html>
